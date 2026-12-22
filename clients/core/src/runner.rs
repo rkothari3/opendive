@@ -1,0 +1,317 @@
+use std::time::{Duration, Instant};
+
+use crate::backend::{Backends, Capture};
+use crate::fakes;
+use crate::privacy::{CaptureScope, TargetBinding, private_display};
+use crate::protocol::{BrainEvent, ConfirmRequest, DEFAULT_BRAIN_URL, Mode};
+use crate::safety::ConfirmPolicy;
+use crate::session::{Client, ClientConfig, UserMonitor};
+use crate::transport::{Transport, WsTransport};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Args {
+    pub brain: String,
+    pub text: Option<String>,
+    pub mode: Mode,
+    pub private: Option<String>,
+    pub fake: bool,
+    pub seconds: u64,
+}
+
+pub fn parse_args(args: &[String]) -> Result<Args, String> {
+    let mut a = Args {
+        brain: DEFAULT_BRAIN_URL.into(),
+        text: None,
+        mode: Mode::DryRun,
+        private: None,
+        fake: false,
+        seconds: 30,
+    };
+    let mut it = args.iter();
+    while let Some(flag) = it.next() {
+        let mut value = || it.next().cloned().ok_or(format!("{flag} needs a value"));
+        match flag.as_str() {
+            "--brain" => a.brain = value()?,
+            "--text" => a.text = Some(value()?),
+            "--mode" => a.mode = Mode::parse(&value()?).ok_or("mode is dry-run, background, guide or drive")?,
+            "--private" => a.private = Some(value()?),
+            "--seconds" => a.seconds = value()?.parse().map_err(|_| "seconds must be a number")?,
+            "--fake" => a.fake = true,
+            "--help" | "-h" => return Err(USAGE.into()),
+            other => return Err(format!("unknown argument {other}\n{USAGE}")),
+        }
+    }
+    if a.text.as_ref().is_some_and(|text| text.trim().is_empty()) {
+        return Err("--text needs a non-empty request".into());
+    }
+    Ok(a)
+}
+
+pub const USAGE: &str = "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide|drive] [--private NAME] [--seconds N], or: probe";
+
+pub const FAKE_TARGET: TargetBinding = TargetBinding {
+    pid: 4242,
+    start_time: 1,
+};
+const TASK_TIMEOUT: &str = "timed out before the task ended";
+
+pub fn exit_code(result: Result<(), String>) -> i32 {
+    match result {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("error: {e}");
+            1
+        }
+    }
+}
+
+pub fn main(client_name: &str, real: fn() -> Result<Backends, String>) -> i32 {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let a = match parse_args(&args) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{e}");
+            return 2;
+        }
+    };
+    let backends = if a.fake {
+        fakes::backends(a.private.as_ref().map(|_| FAKE_TARGET)).0
+    } else {
+        match real() {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("{e}");
+                return 2;
+            }
+        }
+    };
+    exit_code(run_with_output(client_name, &a, backends, RunHooks::fake(), |line| {
+        println!("{line}")
+    }))
+}
+
+pub struct RunHooks {
+    pub target: TargetBinding,
+    pub user_events: UserMonitor,
+    pub consent: Box<dyn FnOnce() -> bool>,
+    pub confirm: Box<dyn FnMut(&ConfirmRequest) -> bool>,
+}
+
+impl RunHooks {
+    pub fn fake() -> Self {
+        RunHooks {
+            target: FAKE_TARGET,
+            user_events: Box::new(Vec::new),
+            consent: Box::new(|| false),
+            confirm: Box::new(|_| false),
+        }
+    }
+}
+
+pub(crate) fn private_scope(
+    cfg: &ClientConfig,
+    capture: &dyn Capture,
+    target: TargetBinding,
+    name: &str,
+) -> Result<CaptureScope, String> {
+    let display = if cfg.platform.as_deref() == Some("windows") {
+        match capture.displays().as_slice() {
+            [] => return Err("no display".into()),
+            [only] => only.id,
+            displays => private_display(target, displays, &capture.windows())
+                .ok_or_else(|| format!("no visible window of {name:?} on any display"))?,
+        }
+    } else {
+        1
+    };
+    Ok(CaptureScope::Private {
+        display,
+        binding: target,
+        name: name.into(),
+    })
+}
+
+pub fn run(client_name: &str, a: &Args, backends: Backends) -> Result<Vec<String>, String> {
+    run_with(client_name, a, backends, RunHooks::fake())
+}
+
+pub fn run_with(client_name: &str, a: &Args, backends: Backends, hooks: RunHooks) -> Result<Vec<String>, String> {
+    let mut lines = Vec::new();
+    run_with_output(client_name, a, backends, hooks, |line| lines.push(line))?;
+    Ok(lines)
+}
+
+pub fn run_with_output(
+    client_name: &str,
+    a: &Args,
+    backends: Backends,
+    mut hooks: RunHooks,
+    mut output: impl FnMut(String),
+) -> Result<(), String> {
+    if a.text.is_some() && a.seconds == 0 {
+        return Err(TASK_TIMEOUT.into());
+    }
+    let mut cfg = ClientConfig::new(client_name);
+    cfg.mode = a.mode;
+    if a.mode == Mode::Drive {
+        if !(hooks.consent)() {
+            return Err("drive mode needs your consent to use the mouse and keyboard".into());
+        }
+        cfg.drive_consent = true;
+        cfg.confirm = ConfirmPolicy::Ask;
+    }
+    if let Some(name) = &a.private {
+        cfg.scope = private_scope(&cfg, backends.capture.as_ref(), hooks.target, name)?;
+    }
+    let t = WsTransport::connect(&a.brain, Duration::from_secs(5))?;
+    let mut c = Client::new(cfg, t, backends);
+    c.set_user_monitor(hooks.user_events);
+    let created = c.start(Duration::from_secs(5))?;
+    output(format!("session {} with {}", created.session, created.brain));
+    c.capture_once()?;
+    let outcome = match &a.text {
+        None => Ok(()),
+        Some(text) => {
+            c.send_text(text)?;
+            let start = Instant::now();
+            let budget = Duration::from_secs(a.seconds);
+            wait_for_task(&mut c, budget, || start.elapsed(), &mut hooks.confirm)
+        }
+    };
+    let released = c.release_input();
+    for r in &c.results {
+        output(format!(
+            "{} ok={} {}",
+            r.cmd_id,
+            r.ok,
+            r.error.as_deref().unwrap_or_default()
+        ));
+    }
+    for s in &c.said {
+        output(format!("say: {s}"));
+    }
+    if c.stopped() {
+        output("stopped: Esc pressed twice".into());
+    }
+    if !released.is_empty() {
+        output(format!("released: {}", released.join(", ")));
+    }
+    outcome
+}
+
+fn wait_for_task<T: Transport>(
+    c: &mut Client<T>,
+    budget: Duration,
+    mut elapsed: impl FnMut() -> Duration,
+    confirm: &mut dyn FnMut(&ConfirmRequest) -> bool,
+) -> Result<(), String> {
+    let mut last_frame = Duration::ZERO;
+    loop {
+        let remaining = budget.saturating_sub(elapsed());
+        if remaining.is_zero() {
+            break;
+        }
+        c.poll_user()?;
+        if c.stopped() {
+            return Ok(());
+        }
+        let event = c.pump(remaining.min(Duration::from_millis(100)))?;
+        if c.stopped() {
+            return Ok(());
+        }
+        match event {
+            Some(BrainEvent::TaskUpdated(t)) => match t.state.as_str() {
+                "done" => return Ok(()),
+                "stopped" => return Err("task stopped".into()),
+                _ => {}
+            },
+            Some(BrainEvent::ConfirmRequest(r)) if c.cfg.confirm == ConfirmPolicy::Ask => {
+                let approved = confirm(&r);
+                c.reply_confirm(&r.confirm_id, approved)?;
+            }
+            _ => {}
+        }
+        let now = elapsed();
+        if now >= budget {
+            break;
+        }
+        if c.frame_due() || now.saturating_sub(last_frame) >= Duration::from_secs(1) {
+            c.capture_once()?;
+            last_frame = elapsed();
+        }
+        c.sync_state()?;
+    }
+    Err(TASK_TIMEOUT.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn refresh_only_while_the_task_is_pending() {
+        use crate::protocol::{encode, ev};
+        use crate::transport::mem_pair;
+        use serde_json::json;
+
+        let check = |states: &[&str], seconds, expected, frames| {
+            let (transport, mut brain) = mem_pair();
+            let (backends, h) = fakes::backends(Some(FAKE_TARGET));
+            let mut cfg = ClientConfig::new("test");
+            cfg.scope = CaptureScope::Private {
+                display: 1,
+                binding: FAKE_TARGET,
+                name: "Fixture".into(),
+            };
+            let mut c = Client::new(cfg, transport, backends);
+            let created = json!({"session": "s_1", "brain": "test"});
+            brain
+                .send_text(encode(ev::SESSION_CREATED, Some("s_1"), 0.0, 1, &created))
+                .unwrap();
+            c.start(Duration::from_secs(1)).unwrap();
+            c.capture_once().unwrap();
+            for (i, state) in states.iter().enumerate() {
+                let task = json!({"task_id": 1, "state": state, "title": "test"});
+                brain
+                    .send_text(encode(ev::TASK_UPDATED, Some("s_1"), 1.0, i as u64 + 2, &task))
+                    .unwrap();
+            }
+            let budget = Duration::from_secs(seconds);
+            let mut clock = [0, 1, 1, 1].into_iter().map(Duration::from_secs);
+            let outcome = wait_for_task(&mut c, budget, || clock.next().unwrap_or(budget), &mut |_| false);
+            assert_eq!(outcome, expected);
+            assert_eq!(*h.grabs.borrow(), frames);
+            assert_eq!(h.ax_reads.borrow().len(), frames as usize);
+        };
+        check(&["done"], u64::MAX, Ok(()), 1);
+        check(&["stopped"], 2, Err("task stopped".into()), 1);
+        check(&["active"], 1, Err(TASK_TIMEOUT.into()), 1);
+        check(&["active", "done"], 2, Ok(()), 2);
+    }
+
+    #[test]
+    fn dry_run_is_the_default_and_drive_needs_consent() {
+        let a = parse_args(&s(&["--fake", "--text", "hi"])).unwrap();
+        assert_eq!(
+            (a.mode, a.fake, a.brain.as_str()),
+            (Mode::DryRun, true, DEFAULT_BRAIN_URL)
+        );
+        assert!(parse_args(&s(&["--text", "  "])).is_err());
+        let drive = parse_args(&s(&["--fake", "--mode", "drive"])).unwrap();
+        let refused = run("test", &drive, fakes::backends(None).0).unwrap_err();
+        assert!(refused.contains("consent"), "{refused}");
+        assert!(parse_args(&s(&["--mode"])).is_err());
+        assert!(parse_args(&s(&["--bogus"])).is_err());
+        assert_eq!(
+            parse_args(&s(&["--mode", "background", "--private", "FixtureApp"]))
+                .unwrap()
+                .private
+                .as_deref(),
+            Some("FixtureApp")
+        );
+    }
+}

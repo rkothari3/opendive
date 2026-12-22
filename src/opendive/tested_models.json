@@ -1,0 +1,8 @@
+{
+  "about": "Models that passed the OpenDive benchmark (item 395). opendive models marks them 'tested with OpenDive'. Add an id only after it passes the benchmark.",
+  "updated": "2026-12-15",
+  "models": {
+    "openrouter": [],
+    "vercel": []
+  }
+}

@@ -1,0 +1,37 @@
+# Builds the setup .exe for a version tag and attaches it to a DRAFT release. A person
+# checks the draft and publishes it. The setup is not signed.
+name: release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: C:\ft
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      # The app reports Cargo's version: a build under another tag is offered as an update forever.
+      - name: Check the tag is the app's version
+        shell: pwsh
+        run: |
+          $app = (Select-String -Path clients/Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$app") { throw "tag $env:GITHUB_REF_NAME is not v$app (clients/Cargo.toml)" }
+      - name: Build the setup exe
+        shell: pwsh
+        run: ./clients/windows/packaging/build-installer.ps1 -Version $env:GITHUB_REF_NAME.TrimStart("v")
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = Get-Item clients/windows/packaging/out/*-setup.exe
+          $sums = Join-Path $setup.DirectoryName SHA256SUMS
+          Set-Content -NoNewline $sums "$((Get-FileHash $setup -Algorithm SHA256).Hash.ToLower())  $($setup.Name)`n"
+          gh release create $env:GITHUB_REF_NAME $setup.FullName $sums `
+          --draft --verify-tag --title "OpenDive $env:GITHUB_REF_NAME" `
+          --notes "Windows x64 installer. It is not signed, so SmartScreen warns before it runs."

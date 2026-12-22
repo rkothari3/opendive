@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+    branches: [main, overhaul]
+  pull_request:
+# A newer push replaces the run of the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: C:\ft
+    steps:
+      - run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv venv --python 3.13 .venv
+      - run: uv pip install --python .venv/Scripts/python.exe -e ".[dev]"
+      - run: uvx ruff@0.17.7 check .
+      - run: .venv/Scripts/python.exe -m pytest -p no:cacheprovider -q
+      - run: node --test "clients/app/test/*.test.js"
+      - run: cargo fmt --manifest-path clients/Cargo.toml --all --check
+      - run: cargo clippy --locked --manifest-path clients/Cargo.toml --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path clients/Cargo.toml --workspace

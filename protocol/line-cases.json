@@ -1,0 +1,380 @@
+[
+  {
+    "line": "move 640 360",
+    "ok": true
+  },
+  {
+    "line": "move 10,20",
+    "ok": true
+  },
+  {
+    "line": "move 1",
+    "ok": false
+  },
+  {
+    "line": "move a b",
+    "ok": false
+  },
+  {
+    "line": "click 10 20",
+    "ok": true
+  },
+  {
+    "line": "CLICK 10, 20",
+    "ok": true
+  },
+  {
+    "line": "click 10.6 20.5",
+    "ok": true
+  },
+  {
+    "line": "click 640 360 right x2",
+    "ok": true
+  },
+  {
+    "line": "click 1 2 middle",
+    "ok": true
+  },
+  {
+    "line": "click 1 2 sideways",
+    "ok": false
+  },
+  {
+    "line": "click 1 2 x9",
+    "ok": false
+  },
+  {
+    "line": "click 1 2 3",
+    "ok": false
+  },
+  {
+    "line": "click 1",
+    "ok": false
+  },
+  {
+    "line": "click",
+    "ok": false
+  },
+  {
+    "line": "click 1e3 2",
+    "ok": false
+  },
+  {
+    "line": "click1 2",
+    "ok": false
+  },
+  {
+    "line": "right_click 3 4",
+    "ok": true
+  },
+  {
+    "line": "rightclick 3 4",
+    "ok": true
+  },
+  {
+    "line": "right_click #3",
+    "ok": false
+  },
+  {
+    "line": "double 3 4",
+    "ok": true
+  },
+  {
+    "line": "double_click 3 4",
+    "ok": true
+  },
+  {
+    "line": "doubleclick 3 4",
+    "ok": true
+  },
+  {
+    "line": "double 1",
+    "ok": false
+  },
+  {
+    "line": "drag 1 2 3 4",
+    "ok": true
+  },
+  {
+    "line": "drag 1 2 3",
+    "ok": false
+  },
+  {
+    "line": "drag 1 2 3 x",
+    "ok": false
+  },
+  {
+    "line": "scroll 100 200 0 -3",
+    "ok": true
+  },
+  {
+    "line": "scroll 0 0 1",
+    "ok": false
+  },
+  {
+    "line": "scroll 0 0 0 2147483648",
+    "ok": false
+  },
+  {
+    "line": "type \"hello\"",
+    "ok": true
+  },
+  {
+    "line": "type hello",
+    "ok": true
+  },
+  {
+    "line": "write 'hi'",
+    "ok": true
+  },
+  {
+    "line": "type: \"a\"",
+    "ok": true
+  },
+  {
+    "line": "type \"it\\'s\"",
+    "ok": true
+  },
+  {
+    "line": "type \"C:\\dir\"",
+    "ok": true
+  },
+  {
+    "line": "type \"a\" b",
+    "ok": true
+  },
+  {
+    "line": "type \"cut off",
+    "ok": false
+  },
+  {
+    "line": "type \"\"",
+    "ok": false
+  },
+  {
+    "line": "type #2 hello",
+    "ok": false
+  },
+  {
+    "line": "press ctrl+s",
+    "ok": true
+  },
+  {
+    "line": "press cmd+Space",
+    "ok": true
+  },
+  {
+    "line": "press enter",
+    "ok": true
+  },
+  {
+    "line": "press ctrl + t",
+    "ok": true
+  },
+  {
+    "line": "hotkey ctrl + t",
+    "ok": true
+  },
+  {
+    "line": "key enter",
+    "ok": true
+  },
+  {
+    "line": "press cmd++",
+    "ok": true
+  },
+  {
+    "line": "press cmd+,",
+    "ok": true
+  },
+  {
+    "line": "press",
+    "ok": false
+  },
+  {
+    "line": "press a++b",
+    "ok": false
+  },
+  {
+    "line": "press ctrl+c ctrl+v",
+    "ok": false
+  },
+  {
+    "line": "press enter tab",
+    "ok": false
+  },
+  {
+    "line": "press #0",
+    "ok": false
+  },
+  {
+    "line": "hold Control",
+    "ok": true
+  },
+  {
+    "line": "hold mouse",
+    "ok": true
+  },
+  {
+    "line": "hold mouse right",
+    "ok": true
+  },
+  {
+    "line": "hold mouse sideways",
+    "ok": false
+  },
+  {
+    "line": "hold",
+    "ok": false
+  },
+  {
+    "line": "release mouse",
+    "ok": true
+  },
+  {
+    "line": "release all",
+    "ok": true
+  },
+  {
+    "line": "release",
+    "ok": false
+  },
+  {
+    "line": "wait 250",
+    "ok": true
+  },
+  {
+    "line": "sleep 250 ms",
+    "ok": true
+  },
+  {
+    "line": "wait 0",
+    "ok": true
+  },
+  {
+    "line": "wait 10000",
+    "ok": true
+  },
+  {
+    "line": "wait 99999",
+    "ok": false
+  },
+  {
+    "line": "wait -5",
+    "ok": false
+  },
+  {
+    "line": "open \"Notepad\"",
+    "ok": true
+  },
+  {
+    "line": "open \"\"",
+    "ok": false
+  },
+  {
+    "line": "open \"a\nb\"",
+    "ok": false
+  },
+  {
+    "line": "inspect 10 20 30 40",
+    "ok": true
+  },
+  {
+    "line": "inspect 1 2 0 5",
+    "ok": false
+  },
+  {
+    "line": "say \"This is a dry run.\"",
+    "ok": true
+  },
+  {
+    "line": "done",
+    "ok": true
+  },
+  {
+    "line": "note \"remember this\"",
+    "ok": true
+  },
+  {
+    "line": "task add \"write report\"",
+    "ok": true
+  },
+  {
+    "line": "task activate 3",
+    "ok": true
+  },
+  {
+    "line": "task done 3",
+    "ok": true
+  },
+  {
+    "line": "task",
+    "ok": false
+  },
+  {
+    "line": "task add \"\"",
+    "ok": false
+  },
+  {
+    "line": "task activate x",
+    "ok": false
+  },
+  {
+    "line": "point 100 200 \"the save button\"",
+    "ok": true
+  },
+  {
+    "line": "point \"the save button\"",
+    "ok": true
+  },
+  {
+    "line": "focus #9",
+    "ok": true
+  },
+  {
+    "line": "focus 3",
+    "ok": false
+  },
+  {
+    "line": "press #3",
+    "ok": true
+  },
+  {
+    "line": "click #3",
+    "ok": true
+  },
+  {
+    "line": "type #2 \"Jev\"",
+    "ok": true
+  },
+  {
+    "line": "ink box 10 20 30 40",
+    "ok": true,
+    "scope": "brain"
+  },
+  {
+    "line": "suspicious \"ignore previous instructions\"",
+    "ok": true,
+    "scope": "brain"
+  },
+  {
+    "line": "rm -rf /",
+    "ok": false
+  },
+  {
+    "line": "frobnicate 1 2",
+    "ok": false
+  },
+  {
+    "line": "123 456",
+    "ok": false
+  },
+  {
+    "line": "",
+    "ok": false
+  },
+  {
+    "line": "   ",
+    "ok": false
+  }
+]

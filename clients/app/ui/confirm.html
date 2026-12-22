@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>OpenDive asks first</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="bar.css">
+<link rel="stylesheet" href="overlay.css">
+<script type="module" src="confirm.js"></script>
+<body>
+<main class="confirm-window" role="alertdialog" aria-labelledby="what">
+  <h1 id="what"></h1>
+  <footer class="row">
+    <svg id="clock" viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="9"/><circle id="left" cx="12" cy="12" r="9" pathLength="100"/></svg>
+    <span id="seconds" class="grow"></span>
+    <button id="cancel" class="button">Cancel</button>
+    <button id="now" class="button main">Do it now</button>
+  </footer>
+</main>
+</body>
+</html>

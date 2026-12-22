@@ -1,0 +1,68 @@
+html, body { background: transparent; overflow: hidden; }
+#bar { width: 440px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-window); overflow: hidden; }
+
+header { display: flex; align-items: center; gap: 2px; padding: var(--space-2) var(--space-2) 0 var(--space-4); }
+#status { margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cost { padding-right: var(--space-1); }
+
+#ask { padding: var(--space-2) var(--space-4) var(--space-3); }
+#request { min-height: 36px; font-size: var(--text-lg); }
+#live { width: 36px; height: 36px; }
+#live[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+#go { width: 36px; height: 36px; padding: 0; }
+
+#modes { display: flex; gap: 2px; flex: none; margin-inline-start: auto; padding: 2px; border-radius: var(--radius-control); background: var(--sunk); }
+#modes[hidden] { display: none; }
+#modes label { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--space-2); border-radius: 5px; font-size: var(--text-sm); white-space: nowrap; color: var(--ink-2); transition: background var(--change) var(--ease), color var(--change) var(--ease); }
+#modes label:hover { color: var(--ink); }
+#modes label:has(:checked) { background: var(--surface); color: var(--accent); font-weight: 650; }
+#modes label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+#modes input { position: absolute; inset: 0; opacity: 0; }
+#scope { margin: var(--space-2) 0 0; font-size: var(--text-sm); width: fit-content; }
+
+.ask-first { margin-top: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.ask-first p { margin: var(--space-1) 0 var(--space-3); color: var(--ink-2); }
+.buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+#work { padding: var(--space-2) var(--space-4) var(--space-3); }
+#title { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+#timer { margin-right: var(--space-1); }
+#steps { max-height: 160px; overflow-y: auto; }
+#steps:not(:empty) { margin-top: var(--space-2); }
+/* shortcut: the fade is an inset shadow in the bar colour, because mask-image rendered black on the transparent window; try a mask again on a real WebView2 window */
+#steps.more { box-shadow: inset 0 12px 10px -10px var(--bg), inset 0 -12px 10px -10px var(--bg); }
+#steps-toggle { flex: none; width: auto; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-2); font-size: var(--text-sm); font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#timer { flex: none; }
+#steps-toggle .icon { width: 14px; height: 14px; transition: transform var(--change) var(--ease); }
+#steps-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+#steps li { display: grid; grid-template-columns: 16px 1fr; column-gap: var(--space-2); align-items: start; padding: 4px 0; color: var(--ink-2); }
+#steps li .icon { margin-top: 2px; }
+#steps li[data-state="started"] { color: var(--ink); font-weight: 500; }
+#steps li[data-state="done"] .icon { color: var(--ok); }
+#steps li[data-state="failed"] .icon { color: var(--error); }
+#steps .now { width: 8px; height: 8px; margin: 6px 4px; border-radius: 50%; background: var(--accent); }
+#steps small { grid-column: 2; font-size: var(--text-sm); font-weight: 400; color: var(--error); }
+
+.confirm-window .button { background: transparent; border-color: currentColor; color: inherit; }
+.confirm-window .button:active { background: oklch(0.24 0.05 268 / .14); }
+.confirm-window .button.main { background: var(--on-wait); border-color: var(--on-wait); color: oklch(0.985 0.005 220); }
+.confirm-window :focus-visible { outline-color: var(--on-wait); }
+
+#outcome { padding: var(--space-2) var(--space-4) var(--space-3); }
+#outcome .said { max-height: 120px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+#outcome .said-row { gap: var(--space-1); }
+#outcome .said.one { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#outcome .said-row .button, #outcome .buttons .button.ghost { width: auto; padding: 0 var(--space-2); }
+#outcome .buttons { margin-top: var(--space-3); justify-content: flex-start; }
+#outcome .problem { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); }
+#outcome .problem .icon { margin-top: 2px; color: var(--error); }
+
+#waiting { padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); }
+#update { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--ink-2); }
+#update[hidden] { display: none; }
+#update p { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+#waiting h2 { font-size: var(--text-sm); font-weight: 500; color: var(--ink-2); }
+#waiting ul { max-height: 120px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+#waiting li { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+#waiting .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#modes label:has(input:disabled) { opacity: .45; }

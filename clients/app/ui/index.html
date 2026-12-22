@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>OpenDive</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="bar.css">
+<script type="module" src="bar.js"></script>
+<body>
+<main id="bar">
+  <header data-tauri-drag-region>
+    <svg id="mark" class="mark" viewBox="0 0 24 24" aria-hidden="true"></svg>
+    <h1 id="status" class="grow" role="status" data-tauri-drag-region></h1>
+    <div id="modes" role="radiogroup" aria-label="How OpenDive works"></div>
+    <span id="cost" class="num quiet" title="Cost so far"></span>
+    <button id="open-history" class="button ghost" aria-label="History" title="History"></button>
+    <button id="open-settings" class="button ghost" aria-label="Settings" title="Settings"></button>
+    <button id="hide" class="button ghost" aria-label="Hide" title="Hide (Esc)"></button>
+  </header>
+
+  <form id="ask" class="row">
+    <label class="sr" for="request">Your request</label>
+    <input id="request" class="field grow" autocomplete="off" spellcheck="false" maxlength="4000">
+    <button id="live" type="button" class="button ghost"></button>
+    <button id="go" class="button main" aria-label="Send" title="Send (Enter)"></button>
+  </form>
+
+  <section id="update" aria-label="New version" hidden></section>
+
+  <div id="consent" hidden></div>
+
+  <section id="work" aria-label="Current request" hidden>
+    <div class="row">
+      <h2 id="title" class="grow text"></h2>
+      <button id="steps-toggle" class="button ghost" aria-expanded="false" aria-controls="steps"></button>
+      <span id="timer" class="num quiet"></span>
+      <button id="stop" class="button danger"></button>
+    </div>
+    <label id="scope" class="row"><input type="checkbox" id="only">Only share this app</label>
+    <ol id="steps"></ol>
+  </section>
+
+  <section id="outcome" hidden></section>
+
+  <section id="waiting" aria-labelledby="waiting-title" hidden>
+    <h2 id="waiting-title">For later</h2>
+    <ul id="waiting-list"></ul>
+  </section>
+</main>
+</body>
+</html>

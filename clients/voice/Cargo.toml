@@ -1,0 +1,18 @@
+[package]
+name = "opendive-voice"
+description = "OpenDive microphone, playback and speech on Windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# cpal: playback and device lists. `windows`: capture with echo cancellation
+# (cpal cannot set the stream category) and Windows speech.
+[target.'cfg(windows)'.dependencies]
+cpal = "=0.18.2"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "=0.62.2"
+features = ["Foundation", "Foundation_Collections", "Media_Core", "Media_SpeechSynthesis", "Storage_Streams",
+    "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_System_Com"]
