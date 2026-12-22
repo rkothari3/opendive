@@ -1,7 +1,7 @@
 import { $, h, icon, invoke, markSvg, on } from "./dom.js";
 import { DEMO_LINE, DRIVE_CONSENT, MODES, PROVIDERS, demoBlocks, list, missing, sharing, whyFailed } from "./copy.js";
 import { morePages } from "./pages.js";
-import { duration, keycaps, money, shortcutOf } from "./state.js";
+import { asks, duration, keycaps, money, shortcutOf } from "./state.js";
 
 const PAGES = [
   ["history", "History"], ["routines", "Routines"], ["memory", "Memory"], null,
@@ -296,10 +296,11 @@ function historyList(entries) {
 }
 
 function entryView(e) {
-  const [mark, word] = ENDS[e.state] ?? ENDS.stopped;
+  const asked = e.state === "done" && asks(e.result);
+  const [mark, word] = asked ? ["stop", "Asked you"] : ENDS[e.state] ?? ENDS.stopped;
   const facts = [e.waited >= 1 && `${duration(e.waited)} of it waiting for you`, e.costUsd !== null && `Cost ${money(e.costUsd, false)}`];
   return h("details", {},
-    h("summary", {}, h("span", { class: e.state }, icon(mark), h("span", { class: "sr" }, word)), h("span", { class: "name" }, e.title),
+    h("summary", {}, h("span", { class: asked ? "stopped" : e.state }, icon(mark), h("span", { class: "sr" }, word)), h("span", { class: "name" }, e.title),
       h("span", { class: "num quiet" }, duration(e.seconds)), h("span", { class: "num quiet" }, timeOf(e.at))),
     h("div", { class: "detail" },
       e.result && h("p", { class: "text" }, e.result),

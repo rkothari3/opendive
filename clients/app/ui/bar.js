@@ -55,7 +55,7 @@ function render(before) {
   if (!before || ["answer", "error", "ended", "stoppedBy", "stopNote", "busy", "connection", "detail"].some((k) => state[k] !== before[k])) renderOutcome();
   if (!before || state.app !== before.app || state.busy !== before.busy) renderScope();
   if (!before || state.waiting !== before.waiting || state.busy !== before.busy) renderWaiting();
-  invoke("set_activity", { activity: now });
+  invoke("set_activity", { activity: now === "asking" ? "done" : now });
 }
 
 function renderSteps() {

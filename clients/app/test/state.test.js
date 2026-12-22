@@ -20,6 +20,7 @@ test("every phase is reached from events alone", () => {
   assert.equal(phase(play(ready, sent, step("1", "started"), step("1", "done"))), "thinking");
   assert.equal(phase(play(ready, sent, confirm)), "confirm");
   assert.equal(phase(play(ready, sent, task("done", "Ok"))), "done");
+  assert.equal(phase(play(ready, sent, task("done", "The file is open in another app. What should I do?"))), "asking");
   assert.equal(phase(play(ready, sent, { type: "stopped", reason: "user" })), "stopped");
   assert.equal(phase(play(ready, sent, { type: "error", code: "timeout", message: "Too slow" })), "error");
 });

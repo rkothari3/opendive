@@ -148,9 +148,31 @@ def deletes(cmd: Command) -> bool:
     return bool(el and DELETE_NAME.match(element_name(el) or ""))
 
 
-def rows_like(row: dict, table: ElementTable | None) -> list[dict]:
-    kind = (element_role(row), element_name(row))
-    return [o for o in table.elements.values() if (element_role(o), element_name(o)) == kind] if table else []
+@dataclass
+class Deleted:
+    """A list row a delete was aimed at, until it is seen to be gone."""
+
+    row: dict
+    before: ElementTable
+    told: bool = False
+
+    def state(self, now: ElementTable) -> str:
+        """"there", "gone", or "hidden" when the list itself is not what `now` shows."""
+        kind = _kind(self.row)
+        left = [o for o in now.elements.values() if _kind(o) == kind]
+        # Counted, because a twin with the same name may move up into its place, and a banner may move the row.
+        # shortcut: a twin that scrolls in from below the window counts as the row, until tables list what is off screen.
+        if left and len(left) >= sum(_kind(o) == kind for o in self.before.elements.values()):
+            return "there"
+        # No client says which window a table is from. A question box in front of the list takes the
+        # row out of the table too, but everything around the row with it.
+        around = {_kind(o) for o in self.before.elements.values() if element_name(o)} - {kind}
+        kept = around & {_kind(o) for o in now.elements.values()}
+        return "hidden" if 2 * len(kept) < len(around) or (now.truncated and not left) else "gone"
+
+
+def _kind(el: dict) -> tuple[str, str]:
+    return element_role(el), element_name(el)
 
 
 DONE_TABLE_WAIT_S = 1.0
@@ -399,10 +421,9 @@ class Brain:
         self._missed = False
         self._turn_ran: list[Command] = []
         self._before_delete: Frame | None = None
-        # The list row selected by the last action, and the deleted rows not yet seen to go,
-        # each with how many rows had its name before.
+        # The list row the last action selected, and the deleted rows not yet seen to go.
         self._row: dict | None = None
-        self._deleted: list[tuple[dict, int]] = []
+        self._deleted: list[Deleted] = []
         self._turn_not_run: list[str] = []
         self._refusals: tuple[str, int] = ("", 0)
         self._unmoved: dict[str, int] = {}
@@ -1136,8 +1157,8 @@ class Brain:
             if res.error is None:
                 if self._before_delete is None and deletes(cmd):
                     self._before_delete = frame
-                if deletes(cmd) and self._row:
-                    self._deleted.append((self._row, len(rows_like(self._row, self.table))))
+                if deletes(cmd) and self._row and self.table:
+                    self._deleted.append(Deleted(self._row, self.table))
                 el = command_element(cmd) if cmd.verb == "el_focus" else None
                 self._row = el if el and element_role(el) == "row" and element_name(el) else None
                 self._last_mutating_cmd, self._changes_at_mutation = cmd, changes0
@@ -1736,19 +1757,30 @@ class Brain:
         if not (expects or self._deleted) or self.cfg.dry_run or self.elements is None or frame is None:
             return False
         table = await self.elements.wait_for(frame.seq, frame.width, frame.height)
-        for row, count in list(self._deleted) if table else ():
-            # A twin with the same name may move up into its place, so the number must not have dropped either.
-            left = rows_like(row, table)
-            if len(left) >= count and any(abs(o["x"] - row["x"]) + abs(o["y"] - row["y"]) <= 10 for o in left):
+        for d in list(self._deleted) if table else ():
+            what, state = element_describe(d.row), d.state(table)
+            if state == "gone":
+                self._deleted.remove(d)
+            elif state == "there":
                 self._missed = True
                 self.feedback.append(
-                    f"{element_describe(row)} is still in the list after the delete. Look for a question or an error "
-                    "on the screen before you try again."
+                    f"{what} is still in the list after the delete, so it did not work. Do not claim it did and open "
+                    "no other app to fix it. Answer a question on the screen if there is one; otherwise write one say "
+                    "that tells the user and asks what to do, ending in a question mark."
                 )
-            elif left or not table.truncated:
-                self._deleted.remove((row, count))
+            elif not d.told:
+                # Said once: when the list never comes back, the finish check decides from the pictures.
+                d.told = self._missed = True
+                self.feedback.append(
+                    f"Something else is in front of the list now, so nothing shows that {what} was deleted. If it is "
+                    "an error, the delete did not work: press its Cancel or Close, then write one say that tells the "
+                    "user what it said and asks what to do, ending in a question mark. Open no other app to fix it."
+                )
         for line in expects if table else ():
-            if why := unmet(line, table):
+            why = unmet(line, table)
+            if why == "" and line.args["gone"] and any(d.row == line.args["element"] for d in self._deleted):
+                continue
+            if why:
                 self._missed = True
                 self.feedback.append(f"Expected result not seen ({line.raw}): {why}.")
             elif why == "":

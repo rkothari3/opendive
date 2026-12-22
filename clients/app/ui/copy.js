@@ -7,6 +7,7 @@ export const PHASES = {
   acting: "Working",
   confirm: "Waiting for you",
   done: "Done",
+  asking: "Has a question",
   error: "Something went wrong",
   stopped: "Stopped",
 };

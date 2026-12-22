@@ -104,6 +104,9 @@ export function reduce(s, e) {
 
 export const stoppable = (s) => s.busy || s.speaking;
 
+// A run that ends on a question is waiting for an answer, not done.
+export const asks = (text) => /\?["'”’)]*\s*$/.test(text ?? "");
+
 export function phase(s) {
   if (s.confirm) return "confirm";
   if (s.busy) return s.steps.some((x) => x.state === "started") ? "acting" : "thinking";
@@ -111,6 +114,7 @@ export function phase(s) {
   if (s.speaking) return "speaking";
   if (s.error || s.ended === "failed") return "error";
   if (s.live) return "listening";
+  if (s.ended === "done" && asks(s.answer)) return "asking";
   if (s.ended) return s.ended;
   return "idle";
 }

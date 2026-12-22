@@ -76,7 +76,7 @@ const MARKS = {
 export function drawMark(el, phase) {
   if (el.dataset.phase === phase) return;
   el.dataset.phase = phase;
-  el.replaceChildren(...MARKS[phase]());
+  el.replaceChildren(...MARKS[phase === "asking" ? "confirm" : phase]());
 }
 
 export const markSvg = (phase) => {

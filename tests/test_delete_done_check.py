@@ -54,6 +54,10 @@ def test_a_deleted_row_that_is_still_listed_is_not_done():
     assert 'row "Old draft" is still in the list after the delete' in contexts[1]
 
 
+def test_an_error_banner_that_moves_the_row_does_not_hide_it():
+    assert delete_run([{**OLD, "y": 60}, {**NEW, "y": 90}])[0].status == "unverified"
+
+
 def test_a_deleted_row_that_left_the_list_is_done():
     assert delete_run([{**NEW, "y": 10}])[0].status == "done"
 
@@ -66,3 +70,11 @@ def test_a_twin_that_moves_up_into_its_place_is_not_the_deleted_row():
 def test_only_a_selected_row_is_watched():
     field = {**OLD, "role": "field"}
     assert delete_run([field], before=[field])[0].status == "done"
+
+
+def test_a_box_in_front_of_the_list_does_not_prove_the_delete():
+    box = [dict(n=1, role="button", title="Try Again", x=10, y=10, w=60, h=20)]
+    script = ['focus #1\npress del\nexpect gone #1\ndone "deleted"\n', 'done "deleted"\n']
+    result, _, contexts = delete_run(box, script)
+    assert "Something else is in front of the list" in contexts[1] and "Expected result is on screen" not in contexts[1]
+    assert result.status == "done", "told once; then the finish check decides"

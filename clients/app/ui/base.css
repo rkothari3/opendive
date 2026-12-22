@@ -58,8 +58,8 @@ kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--line); bord
 .mark .solid { fill: currentColor; stroke: none; }
 .mark .knock { fill: var(--bg); stroke: none; }
 .mark .cut { stroke: var(--bg); stroke-width: 2.2; }
-.mark[data-phase="confirm"] { color: var(--wait-fill); }
-.mark[data-phase="confirm"] .cut { stroke: var(--on-wait); }
+.mark[data-phase="confirm"], .mark[data-phase="asking"] { color: var(--wait-fill); }
+.mark[data-phase="confirm"] .cut, .mark[data-phase="asking"] .cut { stroke: var(--on-wait); }
 .mark[data-phase="done"] { color: var(--ok); }
 .mark[data-phase="error"] { color: var(--error); animation: shake 320ms var(--ease) 1; }
 .mark[data-phase="stopped"], .mark[data-phase="off"] { color: var(--ink-2); }
