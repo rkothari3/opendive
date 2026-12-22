@@ -22,7 +22,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Assemble site
         run: |
           mkdir _site
@@ -30,8 +30,8 @@ jobs:
           rm -f _site/README.md
           cp -r design _site/design
           find _site -maxdepth 1 \( -name '*.html' -o -name '*.css' \) -exec sed -i 's#\.\./design/#design/#g' {} +
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
