@@ -24,6 +24,10 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    # Major versions need code changes (mcp 2 renames FastMCP), so they are done by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: cargo
     directory: /clients
@@ -35,3 +39,9 @@ updates:
     groups:
       rust:
         patterns: ["*"]
+    # windows-rs breaks its API in minor versions too.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "windows*"
+        update-types: ["version-update:semver-minor"]

@@ -148,6 +148,11 @@ def deletes(cmd: Command) -> bool:
     return bool(el and DELETE_NAME.match(element_name(el) or ""))
 
 
+def rows_like(row: dict, table: ElementTable | None) -> list[dict]:
+    kind = (element_role(row), element_name(row))
+    return [o for o in table.elements.values() if (element_role(o), element_name(o)) == kind] if table else []
+
+
 DONE_TABLE_WAIT_S = 1.0
 FOCUS_WAIT_S = 2.0
 MAX_VERIFY = 2
@@ -394,6 +399,10 @@ class Brain:
         self._missed = False
         self._turn_ran: list[Command] = []
         self._before_delete: Frame | None = None
+        # The list row selected by the last action, and the deleted rows not yet seen to go,
+        # each with how many rows had its name before.
+        self._row: dict | None = None
+        self._deleted: list[tuple[dict, int]] = []
         self._turn_not_run: list[str] = []
         self._refusals: tuple[str, int] = ("", 0)
         self._unmoved: dict[str, int] = {}
@@ -1127,6 +1136,10 @@ class Brain:
             if res.error is None:
                 if self._before_delete is None and deletes(cmd):
                     self._before_delete = frame
+                if deletes(cmd) and self._row:
+                    self._deleted.append((self._row, len(rows_like(self._row, self.table))))
+                el = command_element(cmd) if cmd.verb == "el_focus" else None
+                self._row = el if el and element_role(el) == "row" and element_name(el) else None
                 self._last_mutating_cmd, self._changes_at_mutation = cmd, changes0
                 self._seq_at_mutation = seq0
         status = "ok" if res.error is None else f"error: {res.error}"
@@ -1715,13 +1728,25 @@ class Brain:
 
     async def _check_expects(self) -> bool:
         """P6: judge the turn's expect lines on the newest element table, with
-        no model call. True when one is not there; the planner is told."""
+        no model call, and that each deleted row went. True when one is not
+        as it should be; the planner is told."""
         expects, self._expects = self._expects, []
         self._missed = self._proven = False
         frame = self.ring.newest()
-        if not expects or self.cfg.dry_run or self.elements is None or frame is None:
+        if not (expects or self._deleted) or self.cfg.dry_run or self.elements is None or frame is None:
             return False
         table = await self.elements.wait_for(frame.seq, frame.width, frame.height)
+        for row, count in list(self._deleted) if table else ():
+            # A twin with the same name may move up into its place, so the number must not have dropped either.
+            left = rows_like(row, table)
+            if len(left) >= count and any(abs(o["x"] - row["x"]) + abs(o["y"] - row["y"]) <= 10 for o in left):
+                self._missed = True
+                self.feedback.append(
+                    f"{element_describe(row)} is still in the list after the delete. Look for a question or an error "
+                    "on the screen before you try again."
+                )
+            elif left or not table.truncated:
+                self._deleted.remove((row, count))
         for line in expects if table else ():
             if why := unmet(line, table):
                 self._missed = True
@@ -2015,6 +2040,7 @@ class Brain:
         turn = verifies = 0
         self._unmoved, self._totals, self._failed_step, self._typed = {}, {}, False, set()
         self._expects, self._missed, self._before_delete = [], False, None
+        self._row, self._deleted = None, []
         self._refusals = ("", 0)
         self._did_more, proofs = False, 0
         while turn < self.cfg.max_turns:

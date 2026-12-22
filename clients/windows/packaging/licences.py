@@ -12,7 +12,6 @@ root, stage = map(pathlib.Path, sys.argv[1:3])
 out = stage / "licences"
 out.mkdir(exist_ok=True)
 shutil.copy(root / "LICENSE", out / "OpenDive.txt")
-shutil.copy(root / "THIRD_PARTY_NOTICES.md", out / "third-party-notices.txt")
 fonts = list((root / "clients/app/ui/fonts").glob("OFL-*.txt"))
 assert fonts, "no font licences"
 for f in fonts:

@@ -59,7 +59,7 @@ def test_prose_is_not_an_expect():
     assert parse_line("Expect the page to load", elements=BEFORE) is None
 
 
-def run(script, shows, decider_risk=0, **cfg):
+def run(script, shows, decider_risk=0, before=(FIELD, SAVE), **cfg):
     """A live run whose element table after every action is `shows`."""
     brain, provider, *_ = make(
         script,
@@ -77,7 +77,7 @@ def run(script, shows, decider_risk=0, **cfg):
         seq = brain.ring.newest().seq
         brain.elements.receive(dict(table="t1", frame_seq=seq, frame=[1280, 831], elements=elements))
 
-    send([FIELD, SAVE])
+    send(list(before))
 
     async def execute(cmd, _):
         brain.ring.push(Frame(b"moved" + bytes([brain.ring.seq]), 1280, 831, frame.t))
