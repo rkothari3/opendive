@@ -13,6 +13,6 @@ publish.workspace = true
 cpal = "=0.18.2"
 
 [target.'cfg(windows)'.dependencies.windows]
-version = "=0.62.2"
+version = "=0.101.0"
 features = ["Foundation", "Foundation_Collections", "Media_Core", "Media_SpeechSynthesis", "Storage_Streams",
     "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_KernelStreaming", "Win32_System_Com"]
