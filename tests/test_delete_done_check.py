@@ -78,3 +78,9 @@ def test_a_box_in_front_of_the_list_does_not_prove_the_delete():
     result, _, contexts = delete_run(box, script)
     assert "Something else is in front of the list" in contexts[1] and "Expected result is on screen" not in contexts[1]
     assert result.status == "done", "told once; then the finish check decides"
+
+
+def test_a_question_after_a_failed_delete_ends_the_run():
+    ask = 'press escape\nsay "It is open in another app. What should I do?"\ndone "not deleted"\n'
+    result, provider, _ = delete_run([OLD, NEW], ['focus #1\npress del\ndone "deleted"\n', ask, 'done "never"\n'])
+    assert result.status == "asked" and result.summary.startswith("It is open") and len(provider.calls) == 2

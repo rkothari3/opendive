@@ -159,6 +159,12 @@ pub fn is_opaque(h: HWND) -> bool {
     affinity == 0 && ex & (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0 | WS_EX_NOREDIRECTIONBITMAP.0) == 0
 }
 
+pub fn is_click_through(h: HWND) -> bool {
+    // SAFETY: read-only query; a stale handle yields 0.
+    let ex = unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) as u32 };
+    ex & WS_EX_TRANSPARENT.0 != 0
+}
+
 pub fn is_protected(h: HWND) -> bool {
     let mut affinity = 0u32;
     // SAFETY: read-only query; a stale handle fails harmlessly.

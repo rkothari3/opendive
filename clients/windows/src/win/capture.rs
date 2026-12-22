@@ -297,7 +297,9 @@ impl WinCapture {
             .filter_map(|w| {
                 let (pid, _) = winlist::owner(w);
                 if Some(pid) == me {
-                    return (!probe::is_protected(probe::hwnd(w.hwnd))).then(|| (w.rect(), Paint::Black));
+                    // The overlay is see-through and covers the screen: painting it black would hide everything.
+                    let h = probe::hwnd(w.hwnd);
+                    return (!probe::is_protected(h) && !probe::is_click_through(h)).then(|| (w.rect(), Paint::Black));
                 }
                 if *seen.entry(pid).or_insert_with(|| self.excluded(pid)) {
                     Some((w.rect(), Paint::Black))

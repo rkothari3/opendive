@@ -1766,7 +1766,7 @@ class Brain:
                 self.feedback.append(
                     f"{what} is still in the list after the delete, so it did not work. Do not claim it did and open "
                     "no other app to fix it. Answer a question on the screen if there is one; otherwise write one say "
-                    "that tells the user and asks what to do, ending in a question mark."
+                    "that gives the reason the app gave, if it gave one, and asks what to do, ending in a question mark."
                 )
             elif not d.told:
                 # Said once: when the list never comes back, the finish check decides from the pictures.
@@ -2175,7 +2175,9 @@ class Brain:
                 result.status = "done"
                 result.summary = self._done_summary or " ".join(self.said[-2:]) or "answered"
                 break
-            if self._done_summary is None and self._asked():
+            # After a result that did not show, a question to the user ends the run even beside a Cancel or a done.
+            put = self._missed and "say" in self._turn_verbs and self.said and self.said[-1].rstrip().endswith("?")
+            if put or (self._done_summary is None and self._asked()):
                 result.status, result.summary = "asked", self.said[-1]
                 self._log("asked", turn=turn, said=self.said[-1])
                 break
